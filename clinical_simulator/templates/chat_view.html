@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Simulador Clínico | SimuMed Pro</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#0056b3",
+                        "surface-dim": "#d8dadc",
+                        "primary-fixed-dim": "#acc7ff",
+                        "on-tertiary-fixed-variant": "#005236",
+                        "error-container": "#ffdad6",
+                        "on-surface-variant": "#424752",
+                        "outline-variant": "#c2c6d4",
+                        "secondary": "#555f6b",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-container-low": "#f2f4f6",
+                        "secondary-container": "#d9e3f1",
+                        "on-background": "#191c1e",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-fixed": "#131c26",
+                        "on-tertiary": "#ffffff",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-tertiary-fixed": "#002113",
+                        "primary-fixed": "#d7e2ff",
+                        "surface-container": "#eceef0",
+                        "on-primary": "#ffffff",
+                        "on-secondary-container": "#5b6571",
+                        "surface-container-highest": "#e0e3e5",
+                        "inverse-surface": "#2d3133",
+                        "secondary-fixed-dim": "#bdc7d5",
+                        "outline": "#727784",
+                        "tertiary-fixed": "#6ffbbe",
+                        "error": "#ba1a1a",
+                        "on-primary-container": "#bbd0ff",
+                        "surface-tint": "#115cb9",
+                        "surface-bright": "#f7f9fb",
+                        "tertiary-container": "#006645",
+                        "on-secondary": "#ffffff",
+                        "background": "#f7f9fb",
+                        "tertiary-fixed-dim": "#4edea3",
+                        "surface-variant": "#e0e3e5",
+                        "on-error-container": "#93000a",
+                        "secondary-fixed": "#d9e3f1",
+                        "inverse-primary": "#acc7ff",
+                        "on-surface": "#191c1e",
+                        "on-primary-fixed-variant": "#004491",
+                        "tertiary": "#004c32",
+                        "on-tertiary-container": "#5ae8ac",
+                        "on-error": "#ffffff",
+                        "primary": "#003f87",
+                        "on-primary-fixed": "#001a40",
+                        "surface": "#f7f9fb",
+                        "on-secondary-fixed-variant": "#3e4853"
+                    },
+                    "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" },
+                    "spacing": { "sidebar-width": "280px", "xl": "32px", "base": "4px", "md": "16px", "xs": "4px", "container-max": "1440px", "sm": "8px", "gutter": "16px", "lg": "24px" },
+                    "fontFamily": {
+                        "display-lg": ["Inter"], "headline-md": ["Inter"], "body-sm": ["Inter"], "body-md": ["Inter"], "button": ["Inter"], "data-label": ["JetBrains Mono"]
+                    }
+                },
+            },
+        }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .chat-bubble-patient { border-bottom-left-radius: 2px; }
+        .chat-bubble-student { border-bottom-right-radius: 2px; }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .thinking-dot { animation: bounce 1.4s infinite ease-in-out both; }
+        .thinking-dot:nth-child(1) { animation-delay: -0.32s; }
+        .thinking-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1.0); }
+        }
+        .sidebar-transition { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .backdrop-fade { transition: opacity 0.3s ease; }
+    </style>
+</head>
+<body class="bg-background text-on-surface font-body-md overflow-hidden h-screen flex relative">
+
+<div class="fixed inset-0 bg-black/50 z-40 hidden md:hidden backdrop-fade opacity-0" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<aside class="fixed md:static inset-y-0 left-0 w-sidebar-width h-full z-50 bg-secondary-container dark:bg-on-secondary-fixed-variant border-r border-outline-variant sidebar-transition -translate-x-full md:translate-x-0" id="sidebar">
+    <div class="p-lg flex flex-col h-full">
+        <div class="mb-xl flex justify-between items-start">
+            <div>
+                <h1 class="font-display-lg text-display-lg font-bold text-primary dark:text-primary-fixed">SimuMed Pro</h1>
+                <p class="text-body-sm text-on-secondary-container opacity-80">Clinical Simulator</p>
+            </div>
+            <button class="md:hidden p-1 text-on-secondary-container" onclick="toggleSidebar()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <button onclick="resetSimulation()" class="flex items-center justify-center gap-sm bg-primary-container text-on-primary py-md px-lg rounded-lg font-button mb-xl hover:opacity-90 transition-opacity w-full">
+            <span class="material-symbols-outlined">add</span> Nueva Simulación
+        </button>
+        <nav class="flex-1 flex flex-col gap-xs overflow-y-auto custom-scrollbar">
+            <div class="flex items-center gap-md bg-surface-container-lowest dark:bg-inverse-surface border-l-4 border-primary px-md py-sm text-primary font-bold cursor-default">
+                <span class="material-symbols-outlined">history</span>
+                <span class="font-body-md">Simulación Activa</span>
+            </div>
+            <a class="flex items-center gap-md px-md py-sm text-on-secondary-container dark:text-secondary-fixed hover:bg-surface-container-low dark:hover:bg-secondary transition-colors duration-200" href="#">
+                <span class="material-symbols-outlined">settings</span>
+                <span class="font-body-md">Configuraciones</span>
+            </a>
+            <a class="flex items-center gap-md px-md py-sm text-on-secondary-container dark:text-secondary-fixed hover:bg-surface-container-low dark:hover:bg-secondary transition-colors duration-200" href="#">
+                <span class="material-symbols-outlined">person</span>
+                <span class="font-body-md">Mi Perfil</span>
+            </a>
+            
+            <div class="mt-xl pt-lg border-t border-outline-variant/30">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-on-secondary-container/60 mb-md px-md">Casos Recientes</h2>
+                <div class="flex flex-col gap-xs px-md text-body-sm text-on-secondary-container/40 italic">
+                    Modo local stateless (sin persistencia en BD)
+                </div>
+            </div>
+        </nav>
+        <div class="pt-lg mt-auto">
+            <div class="flex items-center gap-md p-sm bg-surface-container-low/50 rounded-lg">
+                <div class="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center font-bold">EP</div>
+                <div>
+                    <div class="font-bold text-body-sm text-primary">Estudiante Pro</div>
+                    <div class="text-[10px] text-on-secondary-container uppercase">Modo Local</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<main class="flex-1 flex flex-col h-screen min-w-0 bg-background relative z-10">
+    <header class="flex justify-between items-center w-full px-md h-16 bg-surface dark:bg-on-background border-b border-outline-variant shadow-sm shrink-0">
+        <div class="flex items-center gap-md">
+            <button class="md:hidden hover:bg-surface-container-low rounded-full p-2 transition-transform active:scale-90" onclick="toggleSidebar()">
+                <span class="material-symbols-outlined">menu</span>
+            </button>
+            <div class="flex flex-col">
+                <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Caso: Disnea Aguda</h2>
+                <div class="flex items-center gap-xs text-[10px] text-primary font-bold uppercase tracking-widest">
+                    <span class="flex h-2 w-2 rounded-full bg-green-500 animate-pulse"></span> Memoria de Frontend Activa
+                </div>
+            </div>
+        </div>
+        <div class="flex items-center gap-sm">
+            <button class="hover:bg-surface-container-low rounded-full p-2 transition-transform active:scale-90" title="Monitor de Signos Vitales">
+                <span class="material-symbols-outlined text-primary">monitor_heart</span>
+            </button>
+            <button class="lg:hidden hover:bg-surface-container-low rounded-full p-2 transition-transform active:scale-90" onclick="toggleInfoPanel()">
+                <span class="material-symbols-outlined text-on-surface-variant">analytics</span>
+            </button>
+        </div>
+    </header>
+
+    <section class="flex-1 overflow-y-auto p-lg custom-scrollbar space-y-lg flex flex-col" id="chat-feed">
+        <div class="flex justify-start hidden" id="thinking-indicator">
+            <div class="chat-bubble-patient bg-surface-container-low text-on-surface-variant/60 px-md py-sm rounded-xl flex items-center gap-1 border border-outline-variant/20">
+                <div class="thinking-dot w-2 h-2 bg-on-surface-variant/40 rounded-full"></div>
+                <div class="thinking-dot w-2 h-2 bg-on-surface-variant/40 rounded-full"></div>
+                <div class="thinking-dot w-2 h-2 bg-on-surface-variant/40 rounded-full"></div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="p-md bg-surface border-t border-outline-variant shrink-0">
+        <form id="chat-form" method="POST" action="{% url 'send_message' %}" class="max-w-4xl mx-auto space-y-md">
+            {% csrf_token %}
+            
+            <div class="flex flex-wrap items-center gap-sm">
+                <span class="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mr-2">Acciones Clínicas:</span>
+                <button type="button" onclick="sendAction('Solicitar Exámenes de Laboratorio')" class="bg-secondary-container text-on-secondary-container hover:bg-primary hover:text-on-primary text-[11px] px-md py-1.5 rounded-full font-bold transition-all border border-outline-variant flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]">science</span> Solicitar Laboratorio
+                </button>
+                <button type="button" onclick="sendAction('Realizar Examen Físico Completo')" class="bg-secondary-container text-on-secondary-container hover:bg-primary hover:text-on-primary text-[11px] px-md py-1.5 rounded-full font-bold transition-all border border-outline-variant flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]">stethoscope</span> Examen Físico
+                </button>
+                <button type="button" onclick="sendAction('Administrar Medicación de Emergencia')" class="bg-secondary-container text-on-secondary-container hover:bg-primary hover:text-on-primary text-[11px] px-md py-1.5 rounded-full font-bold transition-all border border-outline-variant flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[14px]">medication</span> Administrar Fármacos
+                </button>
+            </div>
+            
+            <div class="flex items-end gap-md">
+                <div class="flex-1 bg-surface-container-low rounded-xl border border-outline px-md py-sm focus-within:border-primary-container transition-colors ring-primary-container/20 focus-within:ring-2">
+                    <textarea class="w-full bg-transparent border-none focus:ring-0 resize-none text-body-md py-1 custom-scrollbar" id="chat-input" placeholder="Escribe tu pregunta o análisis clínico aquí..." rows="1" required></textarea>
+                </div>
+                <button type="submit" class="bg-primary-container text-on-primary p-md rounded-lg shadow-md hover:opacity-90 active:scale-95 transition-all flex items-center justify-center" id="send-btn">
+                    <span class="material-symbols-outlined">send</span>
+                </button>
+            </div>
+        </form>
+    </footer>
+</main>
+
+<div class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden backdrop-fade opacity-0" id="info-overlay" onclick="toggleInfoPanel()"></div>
+
+<style>
+    @keyframes heartbeat {
+        0% { transform: scale(1); }
+        14% { transform: scale(1.25); }
+        28% { transform: scale(1); }
+        42% { transform: scale(1.25); }
+        70% { transform: scale(1); }
+    }
+    .animate-heartbeat {
+        animation: heartbeat var(--heartbeat-duration, 0.68s) infinite ease-in-out;
+        transform-origin: center;
+        display: inline-block;
+    }
+</style>
+
+<aside class="fixed lg:static inset-y-0 right-0 w-[340px] h-full z-50 bg-surface-container-lowest border-l border-outline-variant sidebar-transition translate-x-full lg:translate-x-0" id="info-panel">
+    <div class="p-lg flex flex-col h-full overflow-y-auto custom-scrollbar">
+        <div class="flex justify-between items-center mb-lg">
+            <h3 class="font-headline-md text-headline-md font-bold text-primary">Constantes Vitales</h3>
+            <button class="lg:hidden text-on-surface-variant p-1" onclick="toggleInfoPanel()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        
+        <div class="grid grid-cols-1 gap-md mb-xl">
+            <div class="bg-surface-container rounded-lg p-md border border-outline-variant">
+                <div class="flex items-center justify-between mb-sm">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Frecuencia Cardíaca</span>
+                    <span class="material-symbols-outlined text-error text-m animate-heartbeat" id="heart-icon" style="font-variation-settings: 'FILL' 1;">favorite</span>
+                </div>
+                <div class="flex items-baseline gap-xs">
+                    <span class="font-data-label text-2xl text-on-surface" id="vital-heart-rate">60</span>
+                    <span class="text-body-sm text-on-surface-variant">bpm</span>
+                </div>
+            </div>
+            <div class="bg-surface-container rounded-lg p-md border border-outline-variant">
+                <div class="flex items-center justify-between mb-sm">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Presión Arterial</span>
+                    <span class="material-symbols-outlined text-primary text-sm">speed</span>
+                </div>
+                <div class="flex items-baseline gap-xs">
+                    <span class="font-data-label text-2xl text-on-surface" id="vital-bp">120/80</span>
+                    <span class="text-body-sm text-on-surface-variant">mmHg</span>
+                </div>
+            </div>
+            <div class="bg-surface-container rounded-lg p-md border border-outline-variant">
+                <div class="flex items-center justify-between mb-sm">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">Saturación SpO2</span>
+                    <span class="material-symbols-outlined text-emerald-600 text-sm">air</span>
+                </div>
+                <div class="flex items-baseline gap-xs">
+                    <span class="font-data-label text-2xl text-on-surface" id="vital-spo2">95</span>
+                    <span class="text-body-sm text-on-surface-variant">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="border border-outline-variant rounded-lg overflow-hidden bg-white shadow-sm mb-lg">
+            <div class="bg-surface-container-low px-md py-sm font-bold text-body-sm border-b border-outline-variant">
+                Ficha Resumen del Caso
+            </div>
+            <div class="p-md space-y-md">
+                <div>
+                    <div class="text-[10px] font-bold text-on-surface-variant/60 uppercase">Anamnesis / Motivo</div>
+                    <p class="text-body-sm mt-xs" id="info-complaint">Paciente masculino de 45 años refiere dificultad respiratoria de inicio súbito hace 1 hora.</p>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold text-on-surface-variant/60 uppercase">Antecedentes Médicos</div>
+                    <p class="text-body-sm mt-xs" id="info-history">Diagnóstico previo de Asma Bronquial e Hipertensión Arterial. No controlado regularmente.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<script>
+    // Función encargada de calcular y aplicar la velocidad del latido según la FC
+    function updateHeartbeat(bpmValue) {
+        const heartIcon = document.getElementById('heart-icon');
+        const bpm = parseInt(bpmValue, 10);
+        
+        if (heartIcon && !isNaN(bpm) && bpm > 0) {
+            // 60 segundos / bpm nos da la fracción exacta de segundo por cada latido clínico
+            const duration = 60 / bpm;
+            heartIcon.style.setProperty('--heartbeat-duration', `${duration}s`);
+        }
+    }
+
+    // Integra este bloque o la llamada dentro del flujo de respuesta de tu Fetch (cuando procesas data.vitals)
+    // Ejemplo:
+    // document.getElementById('vital-heart-rate').innerText = data.vitals.heart_rate;
+    // updateHeartbeat(data.vitals.heart_rate);
+
+    // Inicialización al cargar la interfaz (con el valor base de 88 bpm)
+    updateHeartbeat(document.getElementById('vital-heart-rate').innerText);
+</script>
+
+<script>
+    // Referencias DOM
+    const sidebar = document.getElementById('sidebar');
+    const sidebarOverlay = document.getElementById('sidebar-overlay');
+    const infoPanel = document.getElementById('info-panel');
+    const infoOverlay = document.getElementById('info-overlay');
+    const chatInput = document.getElementById('chat-input');
+    const chatFeed = document.getElementById('chat-feed');
+    const chatForm = document.getElementById('chat-form');
+    const thinkingIndicator = document.getElementById('thinking-indicator');
+
+    // Estado local: Memoria de la Simulación (Stateless en Backend)
+    let simulationHistory = [
+        { role: 'patient', text: 'Doctor, no puedo respirar bien... me empezó hace una hora mientras estaba sentado.', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+    ];
+
+    function toggleSidebar() {
+        if (window.innerWidth >= 768) return;
+        const isClosed = sidebar.classList.contains('-translate-x-full');
+        if (isClosed) {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.remove('hidden');
+            setTimeout(() => sidebarOverlay.classList.add('opacity-100'), 10);
+        } else {
+            sidebar.classList.add('-translate-x-full');
+            sidebarOverlay.classList.remove('opacity-100');
+            setTimeout(() => sidebarOverlay.classList.add('hidden'), 300);
+        }
+    }
+
+    function toggleInfoPanel() {
+        if (window.innerWidth >= 1024) return;
+        const isClosed = infoPanel.classList.contains('translate-x-full');
+        if (isClosed) {
+            infoPanel.classList.remove('translate-x-full');
+            infoOverlay.classList.remove('hidden');
+            setTimeout(() => infoOverlay.classList.add('opacity-100'), 10);
+        } else {
+            infoPanel.classList.add('translate-x-full');
+            infoOverlay.classList.remove('opacity-100');
+            setTimeout(() => infoOverlay.classList.add('hidden'), 300);
+        }
+    }
+
+    function displayBubble(text, role, timestamp) {
+        const messageDiv = document.createElement('div');
+        if (role === 'student') {
+            messageDiv.className = "flex justify-end max-w-[85%] md:max-w-[70%] self-end";
+            messageDiv.innerHTML = `
+                <div class="flex flex-col items-end gap-xs">
+                    <div class="text-[10px] font-bold text-primary-container/60 mr-3">TÚ (ESTUDIANTE)</div>
+                    <div class="chat-bubble-student bg-primary-container text-on-primary px-lg py-md rounded-xl text-body-md shadow-md">${text}</div>
+                    <div class="text-[10px] text-on-surface-variant/40 mr-3">${timestamp}</div>
+                </div>`;
+        } else {
+            messageDiv.className = "flex justify-start max-w-[85%] md:max-w-[70%]";
+            messageDiv.innerHTML = `
+                <div class="flex flex-col gap-xs">
+                    <div class="text-[10px] font-bold text-on-surface-variant/60 ml-3">PACIENTE</div>
+                    <div class="chat-bubble-patient bg-surface-container-highest text-on-background px-lg py-md rounded-xl text-body-md border border-outline-variant/30">${text}</div>
+                    <div class="text-[10px] text-on-surface-variant/40 ml-3">${timestamp}</div>
+                </div>`;
+        }
+        chatFeed.insertBefore(messageDiv, thinkingIndicator);
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+    }
+
+    function initialRender() {
+        // Limpiar burbujas previas conservando solo el indicador de carga
+        const bubbles = chatFeed.querySelectorAll('.flex.justify-end, .flex.justify-start:not(#thinking-indicator)');
+        bubbles.forEach(b => b.remove());
+        simulationHistory.forEach(msg => displayBubble(msg.text, msg.role, msg.timestamp));
+    }
+
+    // Auto-ajuste de altura del input de texto
+    chatInput.addEventListener('input', function() {
+        this.style.height = 'auto';
+        this.style.height = (this.scrollHeight) + 'px';
+    });
+
+    // Envío del Formulario vía Fetch (AJAX JSON)
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        
+        // Registrar y pintar localmente
+        simulationHistory.push({ role: 'student', text: text, timestamp: timestamp });
+        displayBubble(text, 'student', timestamp);
+
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        thinkingIndicator.classList.remove('hidden');
+        chatFeed.scrollTop = chatFeed.scrollHeight;
+
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        
+        fetch(this.action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ history: simulationHistory })
+        })
+        .then(response => response.json())
+        .then(data => {
+            thinkingIndicator.classList.add('hidden');
+            if (data.reply) {
+                const pTimestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                simulationHistory.push({ role: 'patient', text: data.reply, timestamp: pTimestamp });
+                displayBubble(data.reply, 'patient', pTimestamp);
+                
+                // Actualizar vitales de la UI dinámicamente si el backend los computa
+                if (data.vitals) {
+                    if (data.vitals.heart_rate) document.getElementById('vital-heart-rate').innerText = data.vitals.heart_rate;
+                    if (data.vitals.blood_pressure) document.getElementById('vital-bp').innerText = data.vitals.blood_pressure;
+                    if (data.vitals.spo2) document.getElementById('vital-spo2').innerText = data.vitals.spo2;
+                }
+            }
+        })
+        .catch(error => {
+            thinkingIndicator.classList.add('hidden');
+            console.error('Error:', error);
+            displayBubble("Error de conexión con el simulador clínico.", 'patient', timestamp);
+        });
+    });
+
+    function sendAction(actionText) {
+        chatInput.value = `[Acción Clínica]: ${actionText}`;
+        chatForm.dispatchEvent(new Event('submit'));
+    }
+
+    function resetSimulation() {
+        simulationHistory = [
+            { role: 'patient', text: 'Doctor, no puedo respirar bien... me empezó hace una hora mientras estaba sentado.', timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+        ];
+        document.getElementById('vital-heart-rate').innerText = "88";
+        document.getElementById('vital-bp').innerText = "120/80";
+        document.getElementById('vital-spo2').innerText = "95";
+        initialRender();
+    }
+
+    // Adaptabilidad de elementos dinámicos en Resize
+    window.addEventListener('resize', () => {
+        if (window.innerWidth >= 768) {
+            sidebar.classList.remove('-translate-x-full');
+            sidebarOverlay.classList.add('hidden');
+        } else {
+            sidebar.classList.add('-translate-x-full');
+        }
+        if (window.innerWidth >= 1024) {
+            infoPanel.classList.remove('translate-x-full');
+            infoOverlay.classList.add('hidden');
+        } else {
+            infoPanel.classList.add('translate-x-full');
+        }
+    });
+
+    // Carga inicial
+    initialRender();
+</script>
+</body>
+</html>
